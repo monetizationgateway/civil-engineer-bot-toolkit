@@ -1,0 +1,19 @@
+{
+ "ok": true,
+ "out": "...",
+ "dwg_errors": null,
+ "footprint_ft": [
+  74.0,
+  32
+ ],
+ "net_sf_by_level": {
+  "1": 1547.0
+ },
+ "check": {
+  "PASS": 55,
+  "FAIL": 0,
+  "INFO": 2
+ },
+ "warnings": [],
+ "questions": []
+}

@@ -1,0 +1,33 @@
+;;; ce_renumber.lsp - renumber an attribute (e.g. TAG, MARK, NO) in picked block references,
+;;; ordered left-to-right then top-to-bottom, with a prefix: A1, A2 ... or D1, D2 ...
+;;; Command: CERENUM   Status: UNTESTED in real AutoCAD.
+(vl-load-com)
+(defun ce:sortpts (lst)   ; sort by Y descending (rows, 100-unit tolerance) then X ascending
+  (vl-sort lst '(lambda (a b)
+                  (if (equal (cadr (car a)) (cadr (car b)) 100.0)
+                      (< (car (car a)) (car (car b)))
+                      (> (cadr (car a)) (cadr (car b)))))))
+(defun c:CERENUM (/ tag pre start ss i e lst n att)
+  (setq tag (strcase (getstring "\nAttribute tag to renumber <TAG>: ")))
+  (if (= tag "") (setq tag "TAG"))
+  (setq pre (getstring "\nPrefix (e.g. W-) <none>: "))
+  (setq start (getint "\nStart number <1>: "))
+  (if (null start) (setq start 1))
+  (princ "\nSelect block references: ")
+  (if (setq ss (ssget '((0 . "INSERT") (66 . 1))))
+    (progn
+      (setq i 0 lst '())
+      (repeat (sslength ss)
+        (setq e (ssname ss i) i (1+ i))
+        (setq lst (cons (list (cdr (assoc 10 (entget e))) e) lst)))
+      (setq n start)
+      (foreach item (ce:sortpts lst)
+        (foreach att (vlax-invoke (vlax-ename->vla-object (cadr item)) 'GetAttributes)
+          (if (= (strcase (vla-get-TagString att)) tag)
+            (vla-put-TextString att (strcat pre (itoa n)))))
+        (setq n (1+ n)))
+      (princ (strcat "\nCERENUM: renumbered " (itoa (- n start)) " blocks.")))
+    (princ "\nNothing selected."))
+  (princ))
+(princ "\nLoaded CERENUM.")
+(princ)

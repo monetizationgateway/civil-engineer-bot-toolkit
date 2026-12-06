@@ -1,0 +1,27 @@
+level,unit,id,name,kind,net_w_ft,net_d_ft,net_sf,gross_sf,ceiling_ft,habitable
+1,A1,A1-kitchen1,A1 KITCHEN,kitchen,11.31,13.81,156.3,167.4,9,True
+1,A1,A1-living1,A1 LIVING,living,17.88,13.81,246.9,260.1,9,True
+1,A1,A1-bedroom1,A1 BEDROOM 2,bedroom,10.06,13.81,139.0,149.6,9,True
+1,A1,A1-bath1,A1 BATH,bath,5.12,13.81,70.8,78.4,9,False
+1,A1,A1-master1,A1 BEDROOM 1,master,13.62,13.81,188.2,199.5,9,True
+1,A1,A1-hall1,A1 HALL,hall,29.56,3.12,92.4,105.0,9,False
+1,B1,B1-living2,B1 LIVING,living,17.88,13.81,246.9,260.1,9,True
+1,B1,B1-kitchen2,B1 KITCHEN,kitchen,11.31,13.81,156.3,167.4,9,True
+1,B1,B1-master2,B1 BEDROOM 1,master,13.62,13.81,188.2,199.5,9,True
+1,B1,B1-bath2,B1 BATH,bath,5.12,13.81,70.8,78.4,9,False
+1,B1,B1-bedroom2,B1 BEDROOM 2,bedroom,10.06,13.81,139.0,149.6,9,True
+1,B1,B1-hall2,B1 HALL,hall,29.56,3.12,92.4,105.0,9,False
+1,,L1-core1,ENTRY / STAIR,core,8.62,31.5,271.7,288.0,9,False
+2,A2,A2-kitchen3,A2 KITCHEN,kitchen,11.31,13.81,156.3,167.4,9,True
+2,A2,A2-living3,A2 LIVING,living,17.88,13.81,246.9,260.1,9,True
+2,A2,A2-bedroom3,A2 BEDROOM 2,bedroom,10.06,13.81,139.0,149.6,9,True
+2,A2,A2-bath3,A2 BATH,bath,5.12,13.81,70.8,78.4,9,False
+2,A2,A2-master3,A2 BEDROOM 1,master,13.62,13.81,188.2,199.5,9,True
+2,A2,A2-hall3,A2 HALL,hall,29.56,3.12,92.4,105.0,9,False
+2,B2,B2-living4,B2 LIVING,living,17.88,13.81,246.9,260.1,9,True
+2,B2,B2-kitchen4,B2 KITCHEN,kitchen,11.31,13.81,156.3,167.4,9,True
+2,B2,B2-master4,B2 BEDROOM 1,master,13.62,13.81,188.2,199.5,9,True
+2,B2,B2-bath4,B2 BATH,bath,5.12,13.81,70.8,78.4,9,False
+2,B2,B2-bedroom4,B2 BEDROOM 2,bedroom,10.06,13.81,139.0,149.6,9,True
+2,B2,B2-hall4,B2 HALL,hall,29.56,3.12,92.4,105.0,9,False
+2,,L2-core2,LANDING / STAIR,core,8.62,31.5,271.7,288.0,9,False

@@ -1,0 +1,39 @@
+{
+ "name": "apartment-4unit-2bd",
+ "building_type": "multifamily",
+ "style": "modern",
+ "stories": 2,
+ "target_sqft": 1800,
+ "bedrooms": 2,
+ "bathrooms": 1,
+ "garage": {
+  "type": "attached",
+  "cars": 2
+ },
+ "ceiling_height_ft": 9,
+ "lot": {
+  "width_ft": 110,
+  "depth_ft": 160,
+  "setbacks": {
+   "front": 25,
+   "rear": 20,
+   "side": 7.5
+  }
+ },
+ "rooms": {},
+ "adjacencies": [
+  [
+   "kitchen",
+   "living",
+   "open"
+  ]
+ ],
+ "units": {
+  "count": 4,
+  "bedrooms": 2,
+  "bathrooms": 1,
+  "sqft": 900,
+  "per_floor": 2
+ },
+ "roof_pitch": 2
+}

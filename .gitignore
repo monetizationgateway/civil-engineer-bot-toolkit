@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+opt/
+out/
+*.egg-info/
+# never commit client drawings or PDFs
+*.pdf
+!examples/**/*.pdf
+*.dwg
+!examples/**/*.dwg

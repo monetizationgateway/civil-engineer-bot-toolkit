@@ -1,0 +1,14 @@
+level,unit,id,name,kind,net_w_ft,net_d_ft,net_sf,gross_sf,ceiling_ft,habitable
+1,,L1-foyer1,FOYER,foyer,6.62,17.31,114.7,124.2,8,False
+1,,L1-living1,LIVING,living,18.12,17.31,313.8,328.4,8,True
+1,,L1-laundry1,LAUNDRY / MUD,laundry,6.56,13.81,90.6,99.8,8,False
+1,,L1-kitchen1,KITCHEN,kitchen,9.12,13.81,126.0,135.4,8,True
+1,,L1-dining1,DINING,dining,8.62,13.81,119.1,128.2,8,True
+1,,L1-bedroom1,BEDROOM 2,bedroom,10.12,13.81,139.9,149.6,8,True
+1,,L1-bath1,HALL BATH,bath,5.12,13.81,70.8,78.4,8,False
+1,,L1-bedroom2,BEDROOM 3,bedroom,10.06,13.81,139.0,149.6,8,True
+1,,L1-master1,PRIMARY BEDROOM,master,18.88,13.81,260.7,274.3,8,True
+1,,L1-ensuite1,PRIMARY BATH,ensuite,6.81,8.62,58.8,65.2,8,False
+1,,L1-wic1,WALK-IN CLOSET,wic,6.81,4.81,32.8,38.1,8,False
+1,,L1-hall1,HALL,hall,26.06,3.12,81.4,92.8,8,False
+1,,L1-garage1,GARAGE,garage,21.56,23.25,501.3,522.5,8,False

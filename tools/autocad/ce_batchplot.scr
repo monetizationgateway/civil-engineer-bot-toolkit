@@ -1,0 +1,27 @@
+; ce_batchplot.scr - plot every layout of the open drawing to PDF with "DWG To PDF.pc3", A3, monochrome.
+; Run per drawing (SCRIPT command) or through accoreconsole (see ce_accore_batch.bat).
+; Status: UNTESTED in real AutoCAD. -PLOT prompts differ slightly between versions; adjust the answers
+; below if your version asks an extra question. Blank lines are meaningful (they press Enter).
+FILEDIA 0
+BACKGROUNDPLOT 0
+-PLOT
+Y
+Layout1
+DWG To PDF.pc3
+ISO full bleed A3 (420.00 x 297.00 MM)
+M
+L
+N
+E
+1:1
+C
+Y
+monochrome.ctb
+Y
+N
+N
+N
+
+N
+Y
+FILEDIA 1

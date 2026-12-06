@@ -1,0 +1,24 @@
+{
+ "ok": true,
+ "out": "...",
+ "dwg_errors": null,
+ "footprint_ft": [
+  74.0,
+  32
+ ],
+ "net_sf_by_level": {
+  "1": 1549.0
+ },
+ "check": {
+  "PASS": 55,
+  "FAIL": 0,
+  "INFO": 2
+ },
+ "warnings": [],
+ "questions": [],
+ "changes_vs_previous": [
+  "L1-master1 PRIMARY BEDROOM: 233 -> 261 sf (18.9 x 13.8 ft)",
+  "L1-ensuite1 PRIMARY BATH: 76 -> 59 sf (6.8 x 8.6 ft)",
+  "L1-wic1 WALK-IN CLOSET: 42 -> 33 sf (6.8 x 4.8 ft)"
+ ]
+}

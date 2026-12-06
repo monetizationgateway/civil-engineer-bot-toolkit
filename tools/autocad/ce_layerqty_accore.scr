@@ -1,0 +1,6 @@
+; ce_layerqty_accore.scr - load the quantity LISP and run it headless, then close without saving.
+; Status: UNTESTED. Edit the path to where you copied the .lsp file.
+(load "C:/CadTools/ce_layerqty.lsp")
+CEQTY
+QUIT
+Y

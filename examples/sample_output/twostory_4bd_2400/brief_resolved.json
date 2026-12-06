@@ -1,0 +1,54 @@
+{
+ "name": "twostory-4bd-2400",
+ "building_type": "single_family",
+ "style": "traditional",
+ "stories": 2,
+ "target_sqft": 2400,
+ "bedrooms": 4,
+ "bathrooms": 2.5,
+ "garage": {
+  "type": "attached",
+  "cars": 2
+ },
+ "ceiling_height_ft": 8,
+ "lot": {
+  "width_ft": 100,
+  "depth_ft": 130,
+  "setbacks": {
+   "front": 25,
+   "rear": 20,
+   "side": 7.5
+  }
+ },
+ "rooms": {},
+ "adjacencies": [
+  [
+   "kitchen",
+   "dining",
+   "open"
+  ],
+  [
+   "kitchen",
+   "family",
+   "open"
+  ],
+  [
+   "master",
+   "ensuite",
+   "door"
+  ],
+  [
+   "garage",
+   "laundry",
+   "door"
+  ]
+ ],
+ "units": {
+  "count": 4,
+  "bedrooms": 2,
+  "bathrooms": 1,
+  "sqft": 900,
+  "per_floor": 2
+ },
+ "roof_pitch": 6
+}

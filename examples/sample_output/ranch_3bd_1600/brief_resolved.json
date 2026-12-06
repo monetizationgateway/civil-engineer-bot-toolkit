@@ -1,0 +1,49 @@
+{
+ "name": "ranch-3bd-1600",
+ "building_type": "single_family",
+ "style": "ranch",
+ "stories": 1,
+ "target_sqft": 1600,
+ "bedrooms": 3,
+ "bathrooms": 2,
+ "garage": {
+  "type": "attached",
+  "cars": 2
+ },
+ "ceiling_height_ft": 8,
+ "lot": {
+  "width_ft": 100,
+  "depth_ft": 130,
+  "setbacks": {
+   "front": 25,
+   "rear": 20,
+   "side": 7.5
+  }
+ },
+ "rooms": {},
+ "adjacencies": [
+  [
+   "kitchen",
+   "living",
+   "open"
+  ],
+  [
+   "master",
+   "ensuite",
+   "door"
+  ],
+  [
+   "garage",
+   "laundry",
+   "door"
+  ]
+ ],
+ "units": {
+  "count": 4,
+  "bedrooms": 2,
+  "bathrooms": 1,
+  "sqft": 900,
+  "per_floor": 2
+ },
+ "roof_pitch": 4
+}

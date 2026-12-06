@@ -1,11 +1,11 @@
 # civil-engineer-bot-toolkit
 
-Tools that let a Grok Bot act as a **civil / architectural assistant for US residential and small commercial work**:
-turn a person's words into a schematic drawing set, read an existing drawing set, take off quantities, and run first-pass code sanity checks.
+Tools that let a Grok Bot act as a **civil / architectural assistant** in any country: turn a person's words into a schematic drawing set, read an existing drawing set, take off quantities, and run first-pass code sanity checks. It works in metric or imperial, against the codes that place has adopted (for example IRC/IBC, ASCE 7, ACI 318, NDS and AISC in the US; NBC and IS 456/800/875/1893/10262 in India; Eurocodes plus the National Annex in the UK/EU; NCC and AS 3600/1170 in Australia; NBC/CSA in Canada).
+
+Built-in calculators today cover **US and Indian codes**. For other codes, work from the published code text, mark values that have not been verified, and have a licensed local professional review the result.
 
 > **Not engineering.** Everything here is concept / schematic or a screening calculation. It is **not** a code review, **not** a structural design,
-> **not** for construction, and **not** a substitute for a licensed architect or engineer who is responsible for the project. Local code
-> (adopted IRC/IBC edition + amendments), zoning and the AHJ govern. Every output is stamped accordingly.
+> **not** for construction, and **not** a substitute for a licensed architect or engineer who is responsible for the project. The locally adopted code and its amendments, zoning and the authority having jurisdiction govern. Every output is stamped accordingly.
 
 Status words used below are literal: **TESTED** = covered by `tests/` (run `python tests/run_all.py`), with what it was compared against;
 **UNTESTED** = written from documentation but never run in the real application.
@@ -27,7 +27,7 @@ python tools/us_takeoff.py plan out/ranch/plan.json out/ranch/brief_resolved.jso
 | Folder / file | Purpose | Status |
 |---|---|---|
 | `design_from_brief/` | **Drawings from words.** A structured brief (building type, beds/baths, target sf, stories, rooms, lot + setbacks, style) -> rule-based layout -> dimensioned floor plan per level, front and side elevations, one building section, site plan, room schedule (DXF with AIA layers + ft-in dimensions, DWG, PDF, PNG); 3D massing as IFC4 + GLB + rendered PNG; IRC sanity check; revise by editing the brief | **TESTED** (3 briefs, see below) |
-| `tools/drawing_set.py` | **Read a US drawing set (PDF):** sheet index, title block (sheet no., title, discipline), scales, door/window/room schedules -> CSV, page-region crops for a vision model, measure-with-scale, OCR fallback | **TESTED on synthetic sets only** |
+| `tools/drawing_set.py` | **Read a drawing set (PDF):** sheet index, title block (sheet no., title, discipline), scales, door/window/room schedules -> CSV, page-region crops for a vision model, measure-with-scale, OCR fallback (tested with US-style sheet numbers; useful anywhere) | **TESTED on synthetic sets only** |
 | `tools/us_takeoff.py` | **US quantity takeoff:** concrete CY, rebar lb, lumber pieces + board-ft, drywall sheets, roofing squares, paint gallons; plus a schematic takeoff straight from a generated plan | arithmetic **TESTED by hand calc**; plan-based mode is an estimate |
 | `tools/us_code_checks.py` | **US code helpers:** IRC room areas/heights/egress/stairs/hall/guards/light-vent, ASCE 7 wind qz + snow + load combinations, NDS joist/beam, AISC W-shape beam, ACI beam flexure + development length, footing size | **TESTED by hand calc** (11 checks); rows flagged `verify` were recalled, not re-read from a licensed code |
 | `tools/dxf_export.py` | DXF writer (AIA layers, ft-in architectural dimensions), layer re-mapping, DXF -> DWG via LibreDWG | DXF **TESTED** (ezdxf read-back); DWG **TESTED** by LibreDWG round trip (entity counts equal); **UNTESTED in AutoCAD** |
@@ -35,7 +35,7 @@ python tools/us_takeoff.py plan out/ranch/plan.json out/ranch/brief_resolved.jso
 | `tools/autocad/ce_*.lsp/.scr/.bat` | AutoLISP layer quantities (`CEQTY`), renumbering (`CERENUM`), batch plot, `accoreconsole` batch | **UNTESTED in real AutoCAD** |
 | `tools/revit/` | pyRevit wall quantities, Dynamo beam placement | **UNTESTED in Revit** |
 | `tools/interop/` | IFC (`bim_ifc`), STAAD/ETABS/SAP2000 text files (`frame_formats`), GIS (`gis_io`), LandXML (`landxml_io`), mesh (`mesh_io`), MS Project / Primavera (`schedule_io`) | round trips **TESTED** with open libraries; **UNTESTED in the commercial apps** |
-| `regional/india_is/`, `regional/dewats/` | Optional, **outside the US core**: IS 10262 mix design, IS 875 loads, bar bending schedule; DEWATS/septic sizing (BORDA method) | IS 10262 matches Annex A example; DEWATS matches Sasse Tab. 23 within the tolerances listed below |
+| `regional/india_is/`, `regional/dewats/` | **India codes** (IS 10262 mix design, IS 875 loads, bar bending / rebar schedule, usable anywhere) and optional **DEWATS**/septic sizing (BORDA method), used when the project needs them | IS 10262 matches Annex A example; DEWATS matches Sasse Tab. 23 within the tolerances listed below |
 
 ## design_from_brief
 
@@ -84,7 +84,7 @@ It uses 2021-style numbering; the 120 sf "one large room" rule of older editions
 - Setbacks and street side are assumptions to be replaced by the real zoning and survey. The brief's `adjacencies` are honoured only for the pairs the generator knows (kitchen-living/dining/family, master-ensuite, garage-laundry).
 - The DXF/DWG/IFC/GLB were verified with open tools only - **not opened in AutoCAD, Revit, ArchiCAD, SketchUp or Navisworks.**
 
-## drawing_set.py - reading US drawing sets
+## drawing_set.py - reading drawing sets
 
 `index` finds, per page, the sheet number (A1.1 / A-101 / S2.0 style), title, discipline, scales (`1/4" = 1'-0"`, `1:48`, `NTS`), page size and tables; classifies door / window / room-finish /
 beam / footing schedules by header words and writes each as CSV; cross-checks a sheet-index table against the pages actually present. `crops` renders any page region to PNG for a vision model.
@@ -100,9 +100,9 @@ deduct openings from stud counts, size headers, or price anything. A bid needs a
 ## How a Grok Bot uses this repo
 
 1. Skill `civil-engineer-toolkit-setup`: ask the owner's permission, `git clone https://github.com/monetizationgateway/civil-engineer-bot-toolkit` into the bot's workspace, run `./install.sh --test`, report what passed.
-2. Owner describes a building in words -> skill `design-from-brief` writes `brief.json`, asks follow-ups, runs `python -m design_from_brief`, shows the PNGs and the IRC table, offers revisions.
+2. Owner describes a building in words -> skill `design-from-brief` writes `brief.json`, asks follow-ups, runs `python -m design_from_brief`, shows the PNGs and the code-check results, offers revisions.
 3. Owner sends a drawing set -> skill `drawing-study` runs `drawing_set.py index`, crops what it must read visually, reports discrepancies and provisional figures (never edits a BOQ unasked).
-4. Skill `code-checks-and-bbs` runs the US checks (IS/other codes optional from `regional/`) and takeoff.
+4. Skill `code-checks-and-takeoff` runs takeoff and code checks: built-in US and Indian calculators, and other codes from the published text.
 5. Skill `cad-and-bim-interop` exports DXF/DWG/IFC; AutoCAD `accoreconsole` scripts run **only on the owner's PC and only after approval**.
 Template skill drafts live outside the repo (`template-skills/`), by design: the bot never saves skills itself.
 

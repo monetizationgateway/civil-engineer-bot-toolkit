@@ -3,7 +3,7 @@
 
 Why: on some CAD-exported sheets the dimension text is either in a font with no
 ToUnicode map (garbage when extracted) or drawn as outlined vector paths (no text at all).
-So we render each page with PyMuPDF at high DPI and OCR it with Tesseract.
+So we render each page with pypdfium2 at high DPI and OCR it with Tesseract.
 
 Method
   1. --mode vector (default, for CAD exports): rebuild a text-only page from the small vector
@@ -20,7 +20,7 @@ Method
 
 Usage
   python drawing_ocr.py in1.pdf [in2.pdf ...] -o out.csv [--dpi 600] [--pages 1,2] [--png-dir dir]
-Needs: tesseract binary (apt install tesseract-ocr), pytesseract, opencv-python-headless, pymupdf.
+Needs: tesseract binary (apt install tesseract-ocr), pytesseract, opencv-python-headless, pypdfium2, pdfplumber.
 Limits (tested on exported sheets whose text was exploded to strokes): Tesseract reads these exploded
          SHX-style stroke fonts poorly (low hit rate, see REPORT). Use --crops-dir to get every text
          blob as an image and read those with a vision model or by eye. OCR also mistakes ' and " very often, can merge two stacked dimensions, and reads
@@ -28,9 +28,10 @@ Limits (tested on exported sheets whose text was exploded to strokes): Tesseract
 """
 import argparse, csv, os, re, sys
 import numpy as np
-import pymupdf
 import cv2
 import pytesseract
+import pdfplumber
+import pypdfium2 as pdfium
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tempfile
 # whitelist goes in a tesseract config file (quotes in it break pytesseract's shlex parsing)
@@ -218,86 +219,129 @@ def ocr_blob(clean, box, dpi):
     if not best: return []
     return [dict(text=t, conf=c, rot=best[2], x0=x0, y0=y0, x1=x1, y1=y1) for t, c in best[1]]
 
-def vector_text_page(page, max_size_pt=7.0):
-    """Many CAD PDFs draw dimension text as stroked vector paths (no real text).
-    Re-draw only SHORT segments (glyph strokes, <= max_size_pt long) onto a blank page and
-    drop single-segment ~45 deg lines (dimension ticks/arrows). Walls, dimension lines and
-    hatching vanish, so OCR sees clean text. Returns a 1-page pymupdf.Document."""
-    import math
-    out = pymupdf.open()
-    mb = page.mediabox
-    np_ = out.new_page(width=mb.width, height=mb.height)
-    sh = np_.new_shape()
-    drawings = page.get_drawings()
-    # long straight segments = dimension / extension lines; used to recognise tick marks
-    longs = [(it[1], it[2]) for d in drawings for it in d['items']
-             if it[0] == 'l' and abs(it[1] - it[2]) > 3 * max_size_pt]
-    longs_arr = np.array([[a.x, a.y, b.x, b.y] for a, b in longs]) if longs else np.zeros((0, 4))
 
-    def dist_to_longs(pt):
+def _path_segments(obj):
+    """Yield (x0,y0,x1,y1) in pdfplumber top-left coordinates from a line, curve or rect."""
+    path = obj.get('path')
+    if path:
+        cx = cy = start = None
+        for item in path:
+            op = item[0]
+            pts = item[1:]
+            if op == 'm':
+                cx, cy = pts[0]; start = (cx, cy)
+            elif op == 'l':
+                x, y = pts[0]; yield (cx, cy, x, y); cx, cy = x, y
+            elif op in ('c', 'v', 'y'):          # bezier: flatten through the given points
+                coords = []
+                for pt in pts:
+                    if isinstance(pt, (list, tuple)) and len(pt) == 2: coords.append(pt)
+                for a, b in zip([(cx, cy)] + coords, coords):
+                    yield (a[0], a[1], b[0], b[1])
+                if coords: cx, cy = coords[-1]
+            elif op == 'h' and start is not None:
+                yield (cx, cy, start[0], start[1]); cx, cy = start
+        return
+    pts = obj.get('pts') or []
+    if len(pts) >= 2:
+        for a, b in zip(pts, pts[1:]):
+            yield (a[0], a[1], b[0], b[1])
+        return
+    if obj.get('object_type') == 'rect' or ('width' in obj and 'height' in obj and obj.get('height', 0) and obj.get('width', 0)):
+        x0, top, x1, bot = obj['x0'], obj['top'], obj['x1'], obj['bottom']
+        yield (x0, top, x1, top); yield (x1, top, x1, bot); yield (x1, bot, x0, bot); yield (x0, bot, x0, top)
+
+
+def vector_text_image(page, dpi, max_size_pt=7.0):
+    """Many CAD PDFs draw dimension text as stroked vector paths (no real text).
+    Re-draw only SHORT segments (glyph strokes, <= max_size_pt long) onto a blank raster and
+    drop single-segment ~45 deg lines (dimension ticks/arrows). Walls, dimension lines and
+    hatching vanish, so OCR sees clean text. Returns a grayscale uint8 image (white background)."""
+    import math
+    scale = dpi / 72.0
+    W, H = page.width, page.height
+    img = np.full((max(1, int(round(H * scale))), max(1, int(round(W * scale)))), 255, np.uint8)
+
+    def length(x0, y0, x1, y1):
+        return math.hypot(x1 - x0, y1 - y0)
+
+    objects = list(page.lines) + list(page.curves) + list(page.rects)
+    # long straight segments = dimension / extension lines; used to recognise tick marks
+    longs = []
+    items = []  # (segments, linewidth)
+    for obj in objects:
+        segs = list(_path_segments(obj))
+        if not segs: continue
+        items.append((segs, float(obj.get('linewidth') or 0.5)))
+        for x0, y0, x1, y1 in segs:
+            if length(x0, y0, x1, y1) > 3 * max_size_pt:
+                longs.append((x0, y0, x1, y1))
+    longs_arr = np.array(longs) if longs else np.zeros((0, 4))
+
+    def dist_to_longs(px, py):
         if not len(longs_arr): return 1e9
         a, b = longs_arr[:, :2], longs_arr[:, 2:]
-        ab = b - a; ap_ = np.array([pt.x, pt.y]) - a
+        ab = b - a; ap_ = np.array([px, py]) - a
         t = np.clip((ap_ * ab).sum(1) / np.maximum((ab * ab).sum(1), 1e-9), 0, 1)
-        return float(np.min(np.linalg.norm(a + ab * t[:, None] - np.array([pt.x, pt.y]), axis=1)))
+        return float(np.min(np.linalg.norm(a + ab * t[:, None] - np.array([px, py]), axis=1)))
 
-    for d in drawings:
-        items = d['items']
-        if len(items) == 1 and items[0][0] == 'l':
-            p1, p2 = items[0][1], items[0][2]
-            ang = abs(math.degrees(math.atan2(p2.y - p1.y, p2.x - p1.x))) % 180
+    for segs, lw in items:
+        if len(segs) == 1:
+            x0, y0, x1, y1 = segs[0]
+            ang = abs(math.degrees(math.atan2(y1 - y0, x1 - x0))) % 180
             # a lone diagonal stroke whose middle sits ON a dimension line is a tick mark;
             # glyph strokes (the 7 in 7.25, apostrophes) look the same but sit off the line
-            if (20 < ang < 70 or 110 < ang < 160) and dist_to_longs((p1 + p2) / 2) < 0.35:
+            if (20 < ang < 70 or 110 < ang < 160) and dist_to_longs((x0 + x1) / 2, (y0 + y1) / 2) < 0.35:
                 continue
-        drew = False
-        for it in items:          # keep only short segments (glyph strokes); one path may hold a whole string
-            if it[0] == 'l':
-                if abs(it[1] - it[2]) > max_size_pt: continue
-                sh.draw_line(it[1], it[2]); drew = True
-            elif it[0] == 'c':
-                if abs(it[1] - it[4]) > max_size_pt: continue
-                sh.draw_bezier(it[1], it[2], it[3], it[4]); drew = True
-            elif it[0] in ('re', 'qu'):
-                rr = it[1].rect if it[0] == 'qu' else it[1]
-                if max(rr.width, rr.height) > max_size_pt: continue
-                sh.draw_rect(rr); drew = True
-        if drew:
-            sh.finish(color=(0, 0, 0), width=d.get('width') or 0.5, closePath=False)
-    sh.commit()
-    np_.set_rotation(page.rotation)
-    return out
+        thick = max(1, int(round((lw or 0.5) * scale)))
+        for x0, y0, x1, y1 in segs:
+            if length(x0, y0, x1, y1) > max_size_pt: continue
+            p1 = (int(round(x0 * scale)), int(round(y0 * scale)))
+            p2 = (int(round(x1 * scale)), int(round(y1 * scale)))
+            cv2.line(img, p1, p2, 0, thick, lineType=cv2.LINE_AA)
+    return img
+
+
+def render_page_gray(path, pno, dpi=600):
+    """Render page pno (0-based) of a PDF to a grayscale uint8 array at the given DPI (pypdfium2)."""
+    doc = pdfium.PdfDocument(path)
+    try:
+        bmp = doc[pno].render(scale=dpi / 72.0, grayscale=True)
+        img = np.array(bmp.to_numpy(), copy=True)
+        if img.ndim == 3: img = img[..., 0]
+        return img
+    finally:
+        doc.close()
+
 
 def run(pdfs, out_csv, dpi=600, pages=None, png_dir=None, mode='vector', max_size=7.0, crops_dir=None):
     rows, raw_rows = [], []
     for f in pdfs:
-        doc = pymupdf.open(f)
-        for pno in range(len(doc)):
-            if pages and (pno + 1) not in pages: continue
-            src_page = vector_text_page(doc[pno], max_size) [0] if mode == 'vector' else doc[pno]
-            pix = src_page.get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY)
-            img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width)
-            clean, boxes = text_blobs(img, dpi, prefiltered=(mode == 'vector'))
-            if png_dir:
-                os.makedirs(png_dir, exist_ok=True)
-                vis = cv2.cvtColor(clean, cv2.COLOR_GRAY2BGR)
-                for b in boxes: cv2.rectangle(vis, b[:2], b[2:], (0, 0, 255), 3)
-                cv2.imwrite(os.path.join(png_dir, f"{os.path.basename(f)[:14]}_p{pno+1}_blobs.png"), vis)
-            if crops_dir:   # every text blob as an image, for a person or a vision model to read
-                os.makedirs(crops_dir, exist_ok=True)
-                for bi, (bx0, by0, bx1, by1) in enumerate(boxes):
-                    if max(bx1 - bx0, by1 - by0) < 0.08 * dpi: continue
-                    cv2.imwrite(os.path.join(crops_dir, f"{os.path.basename(f)[:14]}_p{pno+1}_{bi:04d}_{bx0}_{by0}.png"),
-                                clean[max(0, by0-10):by1+10, max(0, bx0-10):bx1+10])
-            words = []
-            for b in boxes: words += ocr_blob(clean, b, dpi)
-            for w in words: w['line'] = (id(w),); w['block'] = 0
-            raw_rows.extend(dict(page=pno + 1, file=os.path.basename(f), rotation=w['rot'], text=w['text'],
-                                 x0=w['x0'], y0=w['y0'], x1=w['x1'], y1=w['y1'], conf=w['conf']) for w in words)
-            for c in candidates(words):
-                rows.append(dict(page=pno + 1, file=os.path.basename(f), rotation=c['rot'], text=c['text'],
-                                 kind=c['kind'], value_m=None if c['value_m'] is None else round(c['value_m'], 4),
-                                 x0=c['x0'], y0=c['y0'], x1=c['x1'], y1=c['y1'], conf=round(c['conf'], 1)))
+        with pdfplumber.open(f) as pl:
+            for pno, pl_page in enumerate(pl.pages):
+                if pages and (pno + 1) not in pages: continue
+                img = vector_text_image(pl_page, dpi, max_size) if mode == 'vector' else render_page_gray(f, pno, dpi)
+                clean, boxes = text_blobs(img, dpi, prefiltered=(mode == 'vector'))
+                if png_dir:
+                    os.makedirs(png_dir, exist_ok=True)
+                    vis = cv2.cvtColor(clean, cv2.COLOR_GRAY2BGR)
+                    for b in boxes: cv2.rectangle(vis, b[:2], b[2:], (0, 0, 255), 3)
+                    cv2.imwrite(os.path.join(png_dir, f"{os.path.basename(f)[:14]}_p{pno+1}_blobs.png"), vis)
+                if crops_dir:   # every text blob as an image, for a person or a vision model to read
+                    os.makedirs(crops_dir, exist_ok=True)
+                    for bi, (bx0, by0, bx1, by1) in enumerate(boxes):
+                        if max(bx1 - bx0, by1 - by0) < 0.08 * dpi: continue
+                        cv2.imwrite(os.path.join(crops_dir, f"{os.path.basename(f)[:14]}_p{pno+1}_{bi:04d}_{bx0}_{by0}.png"),
+                                    clean[max(0, by0-10):by1+10, max(0, bx0-10):bx1+10])
+                words = []
+                for b in boxes: words += ocr_blob(clean, b, dpi)
+                for w in words: w['line'] = (id(w),); w['block'] = 0
+                raw_rows.extend(dict(page=pno + 1, file=os.path.basename(f), rotation=w['rot'], text=w['text'],
+                                     x0=w['x0'], y0=w['y0'], x1=w['x1'], y1=w['y1'], conf=w['conf']) for w in words)
+                for c in candidates(words):
+                    rows.append(dict(page=pno + 1, file=os.path.basename(f), rotation=c['rot'], text=c['text'],
+                                     kind=c['kind'], value_m=None if c['value_m'] is None else round(c['value_m'], 4),
+                                     x0=c['x0'], y0=c['y0'], x1=c['x1'], y1=c['y1'], conf=round(c['conf'], 1)))
     with open(out_csv, 'w', newline='') as fh:
         wr = csv.DictWriter(fh, fieldnames=['page', 'file', 'rotation', 'text', 'kind', 'value_m', 'x0', 'y0', 'x1', 'y1', 'conf'])
         wr.writeheader(); wr.writerows(rows)
@@ -305,6 +349,7 @@ def run(pdfs, out_csv, dpi=600, pages=None, png_dir=None, mode='vector', max_siz
         wr = csv.DictWriter(fh, fieldnames=['page', 'file', 'rotation', 'text', 'x0', 'y0', 'x1', 'y1', 'conf'])
         wr.writeheader(); wr.writerows(raw_rows)
     return rows
+
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

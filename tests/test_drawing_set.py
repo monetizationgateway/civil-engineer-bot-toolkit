@@ -19,8 +19,9 @@ def test_index_synthetic():
     shutil.rmtree(d)
 
 def test_schedule_counts():
-    d = tmp(); pdf = MS.build(os.path.join(d, 's.pdf')); import pymupdf
-    doc = pymupdf.open(pdf); tabs = DS.tables_on_page(doc[1]) + DS.tables_on_page(doc[2])
+    d = tmp(); pdf = MS.build(os.path.join(d, 's.pdf')); import pdfplumber
+    with pdfplumber.open(pdf) as doc:
+        tabs = DS.tables_on_page(doc.pages[1]) + DS.tables_on_page(doc.pages[2])
     c = DS.door_window_counts(tabs); assert c == {'door_schedule': 8, 'window_schedule': 8}, c       # 1+5+2 doors, 6+2 windows
     shutil.rmtree(d)
 

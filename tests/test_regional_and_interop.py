@@ -63,5 +63,10 @@ def test_schedules():
     import schedule_io as S
     t = S.example_tasks(); d = tmp(); total = S.write_mspdi(t, os.path.join(d, 's.xml')); assert total == 56       # critical path 2+5+6+10+5+8+8+10+2
     assert len(S.read_mspdi(os.path.join(d, 's.xml'))) == 10; S.write_xer(t, os.path.join(d, 's.xer'))
-    from xerparser import Xer
+    try:
+        from xerparser import Xer
+    except ImportError:
+        shutil.rmtree(d)
+        import run_all
+        raise run_all.Skipped('xerparser (GPL-3.0, optional, tests-only) is not installed')
     pr = list(Xer.reader(os.path.join(d, 's.xer')).projects.values())[0]; assert len(pr.tasks) == 10 and len(pr.relationships) == 10; shutil.rmtree(d)

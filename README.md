@@ -13,6 +13,8 @@ Status words used below are literal: **TESTED** = covered by `tests/` (run `pyth
 ## Quick start
 
 ```bash
+git clone https://github.com/monetizationgateway/civil-engineer-bot-toolkit
+cd civil-engineer-bot-toolkit
 ./install.sh --test                 # venv + core deps + tests          (add --optional for OCR/regional/interop, --libredwg for DWG output)
 source .venv/bin/activate
 python -m design_from_brief examples/briefs/ranch_3bd_1600.json -o out/ranch --dwg
@@ -87,7 +89,7 @@ It uses 2021-style numbering; the 120 sf "one large room" rule of older editions
 `index` finds, per page, the sheet number (A1.1 / A-101 / S2.0 style), title, discipline, scales (`1/4" = 1'-0"`, `1:48`, `NTS`), page size and tables; classifies door / window / room-finish /
 beam / footing schedules by header words and writes each as CSV; cross-checks a sheet-index table against the pages actually present. `crops` renders any page region to PNG for a vision model.
 **Tested** on a synthetic 4-sheet set (including a listed-but-missing sheet) and on the toolkit's own generated PDF. **Not tested** on real CAD/Revit sets or scans - table detection and title-block
-heuristics will need tuning on real sets; scanned (image-only) pages are flagged `scanned_suspect` and need crops + OCR / a vision model. Needs PyMuPDF (AGPL, see `THIRD_PARTY_LICENSES.md`).
+heuristics will need tuning on real sets; scanned (image-only) pages are flagged `scanned_suspect` and need crops + OCR / a vision model. Rendering uses pypdfium2; text, tables and vector paths use pdfplumber / pdfminer.six (see `THIRD_PARTY_LICENSES.md`).
 
 ## us_takeoff.py
 
@@ -97,7 +99,7 @@ deduct openings from stud counts, size headers, or price anything. A bid needs a
 
 ## How a Grok Bot uses this repo
 
-1. Skill `civil-engineer-toolkit-setup`: ask the owner's permission, `git clone` the repo into the bot's workspace, run `./install.sh --test`, report what passed.
+1. Skill `civil-engineer-toolkit-setup`: ask the owner's permission, `git clone https://github.com/monetizationgateway/civil-engineer-bot-toolkit` into the bot's workspace, run `./install.sh --test`, report what passed.
 2. Owner describes a building in words -> skill `design-from-brief` writes `brief.json`, asks follow-ups, runs `python -m design_from_brief`, shows the PNGs and the IRC table, offers revisions.
 3. Owner sends a drawing set -> skill `drawing-study` runs `drawing_set.py index`, crops what it must read visually, reports discrepancies and provisional figures (never edits a BOQ unasked).
 4. Skill `code-checks-and-bbs` runs the US checks (IS/other codes optional from `regional/`) and takeoff.
@@ -121,4 +123,4 @@ Known gap recorded by a test: DEWATS COD removal for the Sasse Tab. 23 example i
 
 ## Licence
 
-MIT for this repository's code (`LICENSE`). Third-party packages, LibreDWG (GPL-3.0, external binary only) and the PyMuPDF AGPL caveat are in `THIRD_PARTY_LICENSES.md`.
+MIT for this repository's code (`LICENSE`). Third-party packages (including LibreDWG, GPL-3.0, run as an external binary, and xerparser, GPL-3.0, optional and tests-only) are in `THIRD_PARTY_LICENSES.md`.

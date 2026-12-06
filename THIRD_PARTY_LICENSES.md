@@ -10,7 +10,9 @@ package's published metadata (checked 7 Dec 2026) - confirm against the versions
 | matplotlib | PNG / PDF rendering, 3D preview | Matplotlib (PSF-style) | |
 | trimesh, mapbox-earcut | 3D massing, GLB | MIT, ISC | the `triangle` engine is NOT used (non-free) |
 | IfcOpenShell | IFC4 writing/reading | LGPL-3.0-or-later | used as an unmodified library from pip |
-| **PyMuPDF** | PDF text, tables, crops (`drawing_set.py`, `drawing_ocr.py`) | **AGPL-3.0 or commercial (Artifex)** | **Read this**: AGPL can require publishing source of a *network service* built on it. Personal/internal use of the scripts is fine; before offering a hosted service, buy the commercial licence or switch to `pypdfium2` (Apache-2.0/BSD) + `pdfplumber` (MIT) |
+| **pypdfium2** | PDF rasterisation: page-region crops, OCR page renders (`drawing_set.py`, `drawing_ocr.py`) | **Apache-2.0 / BSD-3-Clause** (plus PDFium's own notices) | permissive; no AGPL |
+| **pdfplumber** | PDF text, words, tables (`drawing_set.py`) and vector paths (`drawing_ocr.py`) | **MIT** | |
+| **pdfminer.six** | text and layout extraction used by pdfplumber | **MIT** | listed because pdfplumber depends on it |
 | numpy, scipy, pandas, pillow, pyproj, openpyxl, lxml, PyYAML, geopandas, fiona | numerics, files | BSD / MIT / MIT-CMU | |
 | pytesseract + Tesseract OCR | OCR fallback | Apache-2.0 | Tesseract is installed separately (`apt install tesseract-ocr`) |
 | opencv-python-headless | image clean-up for OCR | Apache-2.0 | |

@@ -1,7 +1,6 @@
 # Optional: OCR of drawing crops, regional tools, interop (GIS / schedules / frames / LandXML)
 pytesseract>=0.3          # also needs the Tesseract binary (apt install tesseract-ocr)
 opencv-python-headless>=4.8
-pdfplumber>=0.11
 scipy>=1.11
 lxml>=5.0
 geopandas>=0.14

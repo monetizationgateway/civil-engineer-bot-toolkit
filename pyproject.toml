@@ -5,10 +5,10 @@ description = "Drawings from a brief, drawing-set reading, US takeoff and code-c
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
-dependencies = ["numpy", "ezdxf>=1.3", "shapely>=2.0", "matplotlib>=3.8", "trimesh>=4.0", "mapbox-earcut", "ifcopenshell>=0.8", "PyYAML", "pymupdf", "openpyxl"]
+dependencies = ["numpy", "ezdxf>=1.3", "shapely>=2.0", "matplotlib>=3.8", "trimesh>=4.0", "mapbox-earcut", "ifcopenshell>=0.8", "PyYAML", "pypdfium2", "pdfplumber", "pdfminer.six", "openpyxl"]
 
 [project.optional-dependencies]
-optional = ["pytesseract", "opencv-python-headless", "pdfplumber", "scipy", "lxml", "geopandas", "fiona", "simplekml", "PyNiteFEA"]
+optional = ["pytesseract", "opencv-python-headless", "scipy", "lxml", "geopandas", "fiona", "simplekml", "PyNiteFEA"]
 tests-gpl = ["xerparser"]
 
 [tool.setuptools]
